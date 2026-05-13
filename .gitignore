@@ -1,0 +1,16 @@
+# Frontend dependencies
+frontend/node_modules/
+frontend/build/
+frontend/.env.local
+frontend/.env.development.local
+frontend/.env.test.local
+frontend/.env.production.local
+
+# Backend binaries and OS files
+backend/backend.exe
+backend/bin/
+.DS_Store
+Thumbs.db
+
+# Misc
+.vscode/

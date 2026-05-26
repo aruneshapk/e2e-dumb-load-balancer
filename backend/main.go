@@ -12,15 +12,11 @@ import (
 	"time"
 )
 
-// ---------- Server interface ----------
-
 type Server interface {
 	Address() string
 	IsAlive() bool
 	Serve(rw http.ResponseWriter, r *http.Request)
 }
-
-// ---------- simpleServer ----------
 
 type simpleServer struct {
 	addr  string
@@ -45,9 +41,6 @@ func (s *simpleServer) Serve(rw http.ResponseWriter, r *http.Request) {
 	s.proxy.ServeHTTP(rw, r)
 }
 
-// ---------- sessionState ----------
-// Each browser session gets its own independent round-robin counter and hit counts.
-
 type sessionState struct {
 	mu          sync.Mutex
 	counter     int64
@@ -64,13 +57,10 @@ func (s *sessionState) nextServer(servers []Server) (Server, int) {
 	return servers[idx], idx
 }
 
-// ---------- loadBalancer ----------
-
 type loadBalancer struct {
 	port     string
 	servers  []Server
-	sessions sync.Map // sessionId (string) → *sessionState
-	// global counter still used for direct proxy requests (non-session)
+	sessions sync.Map
 	globalCount int64
 }
 
@@ -83,8 +73,6 @@ func (lb *loadBalancer) getSession(id string) *sessionState {
 	return v.(*sessionState)
 }
 
-// forwardHandler — called by the React frontend on every CLIENT click.
-// Expects JSON body: { "sessionId": "<uuid>" }
 func (lb *loadBalancer) forwardHandler(rw http.ResponseWriter, req *http.Request) {
 	setCORS(rw)
 	if req.Method == http.MethodOptions {
@@ -109,7 +97,7 @@ func (lb *loadBalancer) forwardHandler(rw http.ResponseWriter, req *http.Request
 
 	sess.mu.Lock()
 	sess.lastForward = server.Address()
-	sessionCounter := sess.counter // already incremented
+	sessionCounter := sess.counter
 	hits := sess.serverHits
 	sess.mu.Unlock()
 
@@ -125,7 +113,6 @@ func (lb *loadBalancer) forwardHandler(rw http.ResponseWriter, req *http.Request
 	})
 }
 
-// statsHandler — returns stats scoped to a session when ?session=<id> is provided.
 func (lb *loadBalancer) statsHandler(rw http.ResponseWriter, req *http.Request) {
 	setCORS(rw)
 	if req.Method == http.MethodOptions {
@@ -148,7 +135,6 @@ func (lb *loadBalancer) statsHandler(rw http.ResponseWriter, req *http.Request) 
 			lastFwd = sess.lastForward
 			sess.mu.Unlock()
 		}
-		// If session not found yet, everything stays 0 — correct for a fresh session
 	} else {
 		rrc = atomic.LoadInt64(&lb.globalCount)
 	}
@@ -168,7 +154,6 @@ func (lb *loadBalancer) statsHandler(rw http.ResponseWriter, req *http.Request) 
 	})
 }
 
-// serveProxy — used for raw HTTP requests (non-session), uses global counter
 func (lb *loadBalancer) serveProxy(rw http.ResponseWriter, req *http.Request) {
 	count := atomic.AddInt64(&lb.globalCount, 1) - 1
 	idx := int(count) % len(lb.servers)
@@ -182,7 +167,7 @@ func setCORS(rw http.ResponseWriter) {
 	rw.Header().Set("Access-Control-Allow-Headers", "Content-Type")
 }
 
-// ---------- main ----------
+
 
 func main() {
 	servers := []Server{

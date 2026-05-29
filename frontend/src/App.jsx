@@ -12,7 +12,7 @@ export default function App() {
   return (
     <div className={styles.root}>
       <header className={styles.header}>
-        <div className={styles.badge}>Go · React</div>
+        <div className={styles.badge}>Go · Java · Springboot · React</div>
         <div className={styles.titleBlock}>
           <h1 className={styles.title}>Round-Robin Load Balancer</h1>
           <p className={styles.subtitle}>
@@ -43,7 +43,7 @@ export default function App() {
       </main>
 
       <footer className={styles.footer}>
-        <span>Go backend · round-robin proxy</span>
+        <span>Go · Java · Spring Boot · Round-robin proxy</span>
         <span className={styles.sep}>+</span>
         <span>React · Canvas API</span>
         <span className={styles.sep}>·</span>
